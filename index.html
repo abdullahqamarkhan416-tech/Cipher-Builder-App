@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cipher Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f3f1fb; --card:#ffffff; --ink:#1b1740; --muted:#5f5b86; --line:#e0dcf3;
+    --violet:#6b46ff; --violet-ink:#ffffff; --mint:#0fa97d; --mint-ink:#ffffff;
+    --amber:#ffc531; --soft:#f0ecff; --err:#d6336c; --code:#1b1450; --code-ink:#e9e4ff;
+    --shadow:0 10px 30px rgba(52,30,140,.10);
+    --head:"Sora","Segoe UI",system-ui,sans-serif;
+    --font:"DM Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0f0d24; --card:#191638; --ink:#ece9ff; --muted:#a29ec9; --line:#2d2a58;
+      --violet:#9d85ff; --violet-ink:#120d33; --mint:#3ddbae; --mint-ink:#06231b;
+      --soft:#242050; --err:#ff7aa8; --code:#0b0920; --code-ink:#e9e4ff;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); line-height:1.55; }
+
+  /* ---------- Hero ---------- */
+  .hero { background:linear-gradient(135deg,#1b1450 0%,#3b1fa3 55%,#6b46ff 100%); color:#fff; padding:44px 18px 110px; }
+  .hero-inner { max-width:960px; margin:0 auto; display:flex; gap:32px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .hero h1 { font-family:var(--head); font-size:clamp(2rem,5vw,3rem); line-height:1.1; margin:0 0 10px; letter-spacing:-.02em; }
+  .hero p { margin:0; max-width:46ch; color:#d9d2ff; font-size:1.05rem; }
+  .tiles { display:grid; gap:8px; justify-items:start; }
+  .tilerow { display:flex; gap:6px; align-items:center; }
+  .tile { width:42px; height:48px; display:grid; place-items:center; border-radius:8px;
+    font-family:var(--mono); font-weight:600; font-size:1.25rem; }
+  .tile.p { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28); color:#fff; }
+  .tile.c { background:var(--amber); color:#2a1d00; box-shadow:0 6px 16px rgba(0,0,0,.25);
+    animation:flip .7s ease both; animation-delay:calc(var(--i) * 120ms + 300ms); }
+  .tilelabel { font-size:.85rem; color:#cfc6ff; margin-left:6px; }
+  @keyframes flip { from { transform:rotateX(90deg); opacity:0; } to { transform:rotateX(0); opacity:1; } }
+
+  /* ---------- Layout ---------- */
+  main { max-width:960px; margin:-72px auto 0; padding:0 18px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:760px) { .cols { grid-template-columns:1fr; } .hero-inner { gap:22px; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px;
+    margin-bottom:20px; box-shadow:var(--shadow); }
+  .card.enc { border-top:5px solid var(--violet); }
+  .card.dec { border-top:5px solid var(--mint); }
+  h2 { font-family:var(--head); font-size:1.15rem; margin:0 0 6px; }
+  label { display:block; font-weight:700; font-size:.88rem; margin:14px 0 5px; }
+  input, select, textarea { width:100%; padding:11px 12px; font:inherit; color:var(--ink); background:var(--soft);
+    border:1.5px solid transparent; border-radius:10px; transition:border-color .15s, background .15s; }
+  textarea { min-height:84px; font-family:var(--mono); font-size:.95rem; resize:vertical; }
+  input:hover, select:hover, textarea:hover { border-color:var(--line); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--violet); background:var(--card); box-shadow:0 0 0 3px rgba(107,70,255,.22); }
+  .dec input:focus, .dec select:focus, .dec textarea:focus { border-color:var(--mint); box-shadow:0 0 0 3px rgba(15,169,125,.25); }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; }
+  button { margin-top:16px; padding:11px 18px; font:inherit; font-weight:700; border-radius:10px; cursor:pointer;
+    color:var(--violet-ink); background:var(--violet); border:1.5px solid var(--violet);
+    transition:transform .12s, box-shadow .12s, filter .12s; }
+  button:hover { filter:brightness(1.08); box-shadow:0 6px 16px rgba(107,70,255,.35); }
+  button:active { transform:translateY(1px); }
+  button:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+  button.ghost { color:var(--violet); background:transparent; box-shadow:none; }
+  .dec button { color:var(--mint-ink); background:var(--mint); border-color:var(--mint); }
+  .dec button:hover { box-shadow:0 6px 16px rgba(15,169,125,.35); }
+  .hint { color:var(--muted); font-size:.85rem; margin-top:5px; }
+  .error { color:var(--err); font-size:.9rem; font-weight:500; min-height:1.3em; margin-top:8px; }
+  .output { font-family:var(--mono); background:var(--soft); border-radius:10px; padding:12px; min-height:48px;
+    word-break:break-all; white-space:pre-wrap; border-left:4px solid var(--violet); }
+  .dec .output { border-left-color:var(--mint); }
+
+  /* ---------- How it works ---------- */
+  .how { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; align-items:start; }
+  @media (max-width:760px) { .how { grid-template-columns:minmax(0,1fr); } }
+  .how p { margin:0 0 10px; }
+  .formula { display:block; font-family:var(--mono); font-size:.9rem; background:var(--code); color:var(--code-ink);
+    padding:14px 16px; border-radius:10px; white-space:pre-wrap; word-break:break-word; }
+  .example { background:var(--soft); border-radius:10px; padding:12px 14px; margin:12px 0 0; }
+
+  /* ---------- Rail Fence grid ---------- */
+  .gridwrap { overflow-x:auto; padding-bottom:4px; }
+  table.grid { border-collapse:separate; border-spacing:4px; font-family:var(--mono); }
+  table.grid td { width:30px; height:32px; text-align:center; border-radius:6px; background:var(--soft); color:var(--muted); }
+  table.grid td.on { background:var(--violet); color:var(--violet-ink); font-weight:700; }
+  table.grid th { font-weight:500; color:var(--muted); font-size:.75rem; padding-right:8px; text-align:right; white-space:nowrap; }
+
+  /* ---------- Team ---------- */
+  .team { max-width:960px; margin:10px auto 0; padding:0 18px 56px; }
+  .team h2 { margin-bottom:14px; }
+  .members { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; }
+  .member { display:flex; gap:14px; align-items:center; background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:14px 16px; }
+  .avatar { flex:none; width:46px; height:46px; border-radius:50%; display:grid; place-items:center;
+    font-family:var(--head); font-weight:700; color:#fff; background:var(--c); }
+  .member b { display:block; font-family:var(--head); font-size:.98rem; }
+  .member span { display:block; color:var(--muted); font-size:.85rem; }
+  .member em { font-style:normal; font-weight:700; color:var(--violet); font-size:.88rem; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { .tile.c { animation:none; } button { transition:none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>Cipher Builder</h1>
+      <p>Six classical ciphers in one app. Type a message, pick an algorithm, enter a key, then encrypt or decrypt.</p>
+    </div>
+    <div class="tiles" aria-hidden="true">
+      <div class="tilerow"><span class="tile p">H</span><span class="tile p">E</span><span class="tile p">L</span><span class="tile p">L</span><span class="tile p">O</span><span class="tilelabel">plaintext</span></div>
+      <div class="tilerow"><span class="tile c" style="--i:0">K</span><span class="tile c" style="--i:1">H</span><span class="tile c" style="--i:2">O</span><span class="tile c" style="--i:3">O</span><span class="tile c" style="--i:4">R</span><span class="tilelabel">Caesar, key 3</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="cols">
+    <section class="card enc" aria-labelledby="enc-h">
+      <h2 id="enc-h">Encrypt</h2>
+      <label for="plain">Plaintext</label>
+      <textarea id="plain" placeholder="Type your message">HELLOWORLD</textarea>
+      <label for="algoE">Algorithm</label>
+      <select id="algoE"></select>
+      <label for="keyE">Key</label>
+      <input id="keyE" autocomplete="off">
+      <div class="hint" id="hintE"></div>
+      <div class="btnrow">
+        <button id="encBtn">Generate ciphertext</button>
+        <button id="copyBtn" class="ghost" type="button">Copy</button>
+        <button id="swapBtn" class="ghost" type="button">Send to decrypt</button>
+      </div>
+      <div class="error" id="errE" role="alert"></div>
+      <label>Ciphertext</label>
+      <div class="output" id="cipherOut">Your ciphertext appears here.</div>
+    </section>
+
+    <section class="card dec" aria-labelledby="dec-h">
+      <h2 id="dec-h">Decrypt</h2>
+      <label for="cipherIn">Ciphertext</label>
+      <textarea id="cipherIn" placeholder="Paste ciphertext"></textarea>
+      <label for="algoD">Algorithm</label>
+      <select id="algoD"></select>
+      <label for="keyD">Key</label>
+      <input id="keyD" autocomplete="off" placeholder="The key used to encrypt">
+      <div class="hint" id="hintD"></div>
+      <button id="decBtn">Recover plaintext</button>
+      <div class="error" id="errD" role="alert"></div>
+      <label>Plaintext</label>
+      <div class="output" id="plainOut">Your plaintext appears here.</div>
+    </section>
+  </div>
+
+  <section class="card" id="railCard" hidden aria-labelledby="rail-h">
+    <h2 id="rail-h">Rail Fence zigzag</h2>
+    <div class="gridwrap"><table class="grid" id="grid"></table></div>
+    <p class="hint">Highlighted letters sit on their rail. Read each row left to right, top row first, to get the ciphertext.</p>
+  </section>
+
+  <section class="card" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <div class="how">
+      <div>
+        <p id="howInfo"></p>
+        <p class="example" id="howExample"></p>
+      </div>
+      <div>
+        <p><b>Formula</b></p>
+        <span class="formula" id="howFormula"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="team">
+  <h2>Team</h2>
+  <div class="members">
+    <div class="member"><div class="avatar" style="--c:#6b46ff">US</div><div><b>Ume Sara</b><span>25011598-010</span><em>Caesar</em></div></div>
+    <div class="member"><div class="avatar" style="--c:#0fa97d">NS</div><div><b>Nida Shahid</b><span>25011598-017</span><em>Vigenère</em></div></div>
+    <div class="member"><div class="avatar" style="--c:#e8590c">AA</div><div><b>Arshma Afzal</b><span>25011598-027</span><em>Rail Fence</em></div></div>
+    <div class="member"><div class="avatar" style="--c:#d6336c">QM</div><div><b>Qirat Majid</b><span>25011598-028</span><em>Keyword Substitution</em></div></div>
+    <div class="member"><div class="avatar" style="--c:#1c7ed6">BK</div><div><b>Babar Khan</b><span>25011598-049</span><em>XOR</em></div></div>
+    <div class="member"><div class="avatar" style="--c:#7048e8">AK</div><div><b>Abdullah Khan</b><span>25011598-062</span><em>Affine</em></div></div>
+  </div>
+</footer>
+
+<script>
+/* =====================================================================
+   CIPHER CODE. Each member owns ONE block below.
+   Every cipher has: name, keyHint, info, formula, example,
+   validateKey(key, text), encrypt(text, key), decrypt(text, key).
+   ===================================================================== */
+
+// Shared helpers for letter-based ciphers (used by members 1, 2, 4, 6)
+const A = 65, a = 97;
+function mod(n, m) { return ((n % m) + m) % m; }          // always returns 0..m-1
+function isUpper(c) { return c >= "A" && c <= "Z"; }
+function isLower(c) { return c >= "a" && c <= "z"; }
+// Apply fn(letterIndex 0..25, position) to every letter; keep case; leave other characters alone.
+function mapLetters(text, fn) {
+  let out = "", pos = 0;
+  for (const ch of text) {
+    if (isUpper(ch))      { out += String.fromCharCode(A + mod(fn(ch.charCodeAt(0) - A, pos++), 26)); }
+    else if (isLower(ch)) { out += String.fromCharCode(a + mod(fn(ch.charCodeAt(0) - a, pos++), 26)); }
+    else                  { out += ch; }
+  }
+  return out;
+}
+
+// ---------- MEMBER 1: CAESAR (Ume Sara, 25011598-010) ----------
+const caesar = {
+  name: "Caesar",
+  keyHint: "Whole number shift, e.g. 3 (negative allowed)",
+  info: "Every letter moves forward in the alphabet by the key. Decryption moves it back by the same amount.",
+  formula: "C = (P + k) mod 26      P = (C - k) mod 26",
+  example: "Key 3: HELLO becomes KHOOR (H+3=K, E+3=H, L+3=O, L+3=O, O+3=R).",
+  validateKey(key) {
+    return /^-?\d+$/.test(key.trim()) ? null : "Key must be a whole number, e.g. 3.";
+  },
+  encrypt(text, key) { const k = Number(key); return mapLetters(text, p => p + k); },
+  decrypt(text, key) { const k = Number(key); return mapLetters(text, c => c - k); }
+};
+
+// ---------- MEMBER 2: VIGENERE (Nida Shahid, 25011598-017) ----------
+const vigenere = {
+  name: "Vigenère",
+  keyHint: "A word of letters only, e.g. LEMON",
+  info: "Like Caesar, but the shift changes for each letter. The key word is repeated along the text and each key letter gives one shift (A=0 ... Z=25).",
+  formula: "C = (P + K) mod 26      P = (C - K) mod 26",
+  example: "Key LEMON: ATTACKATDAWN becomes LXFOPVEFRNHR (A+L=L, T+E=X, T+M=F, ...).",
+  validateKey(key) {
+    return /^[A-Za-z]+$/.test(key.trim()) ? null : "Key must be letters only, e.g. LEMON.";
+  },
+  encrypt(text, key) {
+    const k = key.trim().toUpperCase();
+    return mapLetters(text, (p, i) => p + (k.charCodeAt(i % k.length) - A));
+  },
+  decrypt(text, key) {
+    const k = key.trim().toUpperCase();
+    return mapLetters(text, (c, i) => c - (k.charCodeAt(i % k.length) - A));
+  }
+};
+
+// ---------- MEMBER 3: RAIL FENCE (Arshma Afzal, 25011598-027) ----------
+// Which rail does each position sit on? Bounces 0,1,..,N-1,N-2,..,1,0,1,...
+function railPattern(length, rails) {
+  const pattern = []; let rail = 0, step = 1;
+  for (let i = 0; i < length; i++) {
+    pattern.push(rail);
+    if (rails > 1) { if (rail === 0) step = 1; else if (rail === rails - 1) step = -1; rail += step; }
+  }
+  return pattern;
+}
+const railfence = {
+  name: "Rail Fence",
+  keyHint: "Number of rails, e.g. 3 (2 or more, smaller than the text length)",
+  info: "Write the text in a zigzag across N rails, then read each rail from top to bottom. Letters are not changed, only moved (a transposition cipher).",
+  formula: "Rail pattern: 0, 1, ..., N-1, N-2, ..., 1, 0, 1, ...  (cycle length 2(N-1))",
+  example: "Key 3: HELLOWORLD becomes HOLELWRDLO (rail 1: HOL, rail 2: ELWRD, rail 3: LO).",
+  validateKey(key, text = "") {
+    const k = key.trim();
+    if (!/^\d+$/.test(k)) return "Key must be a whole number, e.g. 3.";
+    const n = Number(k);
+    if (n < 2) return "Key must be at least 2 rails.";
+    if (n > 50) return "Key must be 50 rails or fewer.";
+    if (text && n >= text.length) return "Key must be smaller than the text length, or the text will not change.";
+    return null;
+  },
+  encrypt(text, key) {
+    const rails = Number(key), p = railPattern(text.length, rails); let out = "";
+    for (let r = 0; r < rails; r++) for (let i = 0; i < text.length; i++) if (p[i] === r) out += text[i];
+    return out;
+  },
+  decrypt(text, key) {
+    const rails = Number(key), p = railPattern(text.length, rails), order = [];
+    for (let r = 0; r < rails; r++) for (let i = 0; i < text.length; i++) if (p[i] === r) order.push(i);
+    const res = new Array(text.length);
+    order.forEach((pos, idx) => { res[pos] = text[idx]; });
+    return res.join("");
+  },
+  grid(text, key) {   // used only to draw the zigzag picture
+    const rails = Number(key), p = railPattern(text.length, rails);
+    return Array.from({ length: rails }, (_, r) => Array.from(text, (ch, i) => (p[i] === r ? ch : "")));
+  }
+};
+
+// ---------- MEMBER 4: KEYWORD SUBSTITUTION (Qirat Majid, 25011598-028) ----------
+// Keyword (duplicates removed) followed by the unused letters of the alphabet.
+function keywordAlphabet(key) {
+  const seen = new Set(); let out = "";
+  for (const ch of (key.toUpperCase() + "ABCDEFGHIJKLMNOPQRSTUVWXYZ")) {
+    if (!seen.has(ch)) { seen.add(ch); out += ch; }
+  }
+  return out;
+}
+const keyword = {
+  name: "Keyword Substitution",
+  keyHint: "A word of letters only, e.g. ZEBRA",
+  info: "The key word starts a scrambled alphabet (duplicates removed, then the unused letters in order). Each normal letter is replaced by the letter in the same position of the scrambled alphabet.",
+  formula: "A->cipher[0], B->cipher[1], ... Z->cipher[25]",
+  example: "Key ZEBRA gives ZEBRACDFGHIJKLMNOPQSTUVWXY, so A->Z, B->E, C->B. HELLO becomes FAJJM.",
+  validateKey(key) {
+    return /^[A-Za-z]+$/.test(key.trim()) ? null : "Key must be letters only, e.g. ZEBRA.";
+  },
+  encrypt(text, key) {
+    const cipher = keywordAlphabet(key.trim());
+    return mapLetters(text, p => cipher.charCodeAt(p) - A);
+  },
+  decrypt(text, key) {
+    const cipher = keywordAlphabet(key.trim());
+    return mapLetters(text, c => cipher.indexOf(String.fromCharCode(A + c)));
+  }
+};
+
+// ---------- MEMBER 5: XOR (Babar Khan, 25011598-049) ----------
+// XOR each byte of the text with the repeating key bytes. Same operation encrypts and decrypts.
+const xorCipher = {
+  name: "XOR",
+  keyHint: "Any text, e.g. KEY",
+  info: "Each character is turned into bits and XORed with the key's bits (1 and 1 = 0, 1 and 0 = 1, 0 and 0 = 0). The key repeats. XOR with the same key again restores the original. The ciphertext is shown as hex.",
+  formula: "C = P XOR K      P = C XOR K",
+  example: "Key K (0x4B): H (0x48) XOR 0x4B = 0x03, so HELLO becomes 03 0E 07 07 04.",
+  validateKey(key) { return key.length > 0 ? null : "Key cannot be empty."; },
+  encrypt(text, key) {
+    const t = new TextEncoder().encode(text), k = new TextEncoder().encode(key);
+    return Array.from(t, (b, i) => (b ^ k[i % k.length]).toString(16).padStart(2, "0")).join(" ");
+  },
+  decrypt(hex, key) {
+    if (!/^\s*([0-9a-fA-F]{2}\s*)+$/.test(hex)) throw new Error("Ciphertext must be hex bytes, e.g. 03 0E 07.");
+    const bytes = hex.trim().split(/\s+/).flatMap(s => s.match(/.{2}/g)).map(h => parseInt(h, 16));
+    const k = new TextEncoder().encode(key);
+    return new TextDecoder().decode(Uint8Array.from(bytes, (b, i) => b ^ k[i % k.length]));
+  }
+};
+
+// ---------- MEMBER 6: AFFINE (Abdullah Khan, 25011598-062) ----------
+const VALID_A = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25];
+function modInverse(x) { for (let i = 1; i < 26; i++) if (mod(x * i, 26) === 1) return i; return null; }
+const affine = {
+  name: "Affine",
+  keyHint: "Two numbers a,b e.g. 5,8 (a must share no factor with 26)",
+  info: "Each letter is multiplied by a and then shifted by b. To decrypt you need the modular inverse of a, which only exists when a and 26 share no common factor.",
+  formula: "C = (a·P + b) mod 26      P = a⁻¹ · (C - b) mod 26",
+  example: "Key 5,8: HELLO becomes RCLLA. The inverse of 5 mod 26 is 21 because 5 × 21 = 105 = 1 (mod 26).",
+  validateKey(key) {
+    const m = key.trim().match(/^(-?\d+)\s*,\s*(-?\d+)$/);
+    if (!m) return "Key must be two whole numbers like 5,8.";
+    if (!VALID_A.includes(mod(Number(m[1]), 26)))
+      return "a must be one of 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25 (it must be coprime with 26).";
+    return null;
+  },
+  encrypt(text, key) {
+    const [x, y] = key.split(",").map(Number);
+    return mapLetters(text, p => x * p + y);
+  },
+  decrypt(text, key) {
+    const [x, y] = key.split(",").map(Number), inv = modInverse(mod(x, 26));
+    return mapLetters(text, c => inv * (c - y));
+  }
+};
+/* ===================== END OF CIPHER CODE ===================== */
+
+/* =====================================================================
+   SHARED UI (not owned by one member)
+   ===================================================================== */
+const ciphers = [caesar, vigenere, railfence, keyword, xorCipher, affine];
+const $ = id => document.getElementById(id);
+
+ciphers.forEach((c, i) => { $("algoE").add(new Option(c.name, i)); $("algoD").add(new Option(c.name, i)); });
+const current = () => ciphers[$("algoE").value];
+
+const examples = ["3", "LEMON", "3", "ZEBRA", "KEY", "5,8"];
+function selectAlgo(i) {
+  $("algoE").value = i; $("algoD").value = i;
+  const c = ciphers[i];
+  $("hintE").textContent = c.keyHint; $("hintD").textContent = c.keyHint;
+  $("howInfo").textContent = c.info;
+  $("howFormula").textContent = c.formula;
+  $("howExample").textContent = "Example: " + c.example;
+  $("keyE").placeholder = "e.g. " + examples[i];
+  $("railCard").hidden = (c !== railfence);
+  $("errE").textContent = ""; $("errD").textContent = "";
+  drawGrid();
+}
+$("algoE").addEventListener("change", e => selectAlgo(e.target.value));
+$("algoD").addEventListener("change", e => selectAlgo(e.target.value));
+
+function drawGrid() {
+  const t = $("grid"); t.innerHTML = "";
+  const text = $("plain").value, key = $("keyE").value;
+  if (current() !== railfence || !text || railfence.validateKey(key, text)) return;
+  railfence.grid(text, key.trim()).forEach((row, r) => {
+    const tr = t.insertRow(), th = document.createElement("th");
+    th.textContent = "Rail " + (r + 1); tr.appendChild(th);
+    row.forEach(ch => { const td = tr.insertCell(); td.textContent = ch === " " ? "·" : ch; if (ch) td.className = "on"; });
+  });
+}
+["plain", "keyE"].forEach(id => $(id).addEventListener("input", drawGrid));
+
+$("encBtn").addEventListener("click", () => {
+  const c = current(), text = $("plain").value, key = $("keyE").value;
+  $("errE").textContent = "";
+  if (!text) { $("errE").textContent = "Enter some plaintext first."; return; }
+  const err = c.validateKey(key, text);
+  if (err) { $("errE").textContent = err; return; }
+  try { $("cipherOut").textContent = c.encrypt(text, key); }
+  catch (e) { $("errE").textContent = e.message; }
+  drawGrid();
+});
+
+$("decBtn").addEventListener("click", () => {
+  const c = ciphers[$("algoD").value], text = $("cipherIn").value, key = $("keyD").value;
+  $("errD").textContent = "";
+  if (!text) { $("errD").textContent = "Enter the ciphertext first."; return; }
+  const err = c.validateKey(key, c === xorCipher ? "" : text);
+  if (err) { $("errD").textContent = err; return; }
+  try { $("plainOut").textContent = c.decrypt(text, key); }
+  catch (e) { $("errD").textContent = e.message; }
+});
+
+$("copyBtn").addEventListener("click", async () => {
+  const txt = $("cipherOut").textContent;
+  if (txt.startsWith("Your ciphertext")) return;
+  try { await navigator.clipboard.writeText(txt); $("copyBtn").textContent = "Copied"; }
+  catch { $("errE").textContent = "Copy is blocked here. Select the text and copy it manually."; }
+  setTimeout(() => { $("copyBtn").textContent = "Copy"; }, 1500);
+});
+
+$("swapBtn").addEventListener("click", () => {
+  const txt = $("cipherOut").textContent;
+  if (txt.startsWith("Your ciphertext")) return;
+  $("cipherIn").value = txt; $("keyD").value = $("keyE").value;
+  $("algoD").value = $("algoE").value;
+});
+
+$("keyE").value = "3";
+selectAlgo(0);
+</script>
+</body>
+</html>
